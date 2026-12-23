@@ -661,31 +661,29 @@ function gaugeHtml(full, after, loaded) {
   const diff = has ? loaded - power : 0;
   const state = !has ? "waiting" : Math.abs(diff) < 0.05 ? "equal" : diff > 0 ? "over" : "under";
   const color = state === "over" ? "#b42318" : state === "equal" ? "#c98a1b" : state === "under" ? "#1a9e6b" : "#63755f";
-  const frac = power > 0 && has ? Math.max(0, Math.min(1, loaded / power)) : 0;
-  const R = 118, C = 2 * Math.PI * R, ARC = C * (240 / 360);
-  const ang = (150 + 240 * frac) * Math.PI / 180;
-  const nx = 160 + 92 * Math.cos(ang), ny = 150 + 92 * Math.sin(ang);
+  const label = state === "waiting" ? "فاضي" : state === "equal" ? "مساوي" : state === "over" ? "زيادة" : "نقص";
   const remain = power - (has ? loaded : 0);
-  const status = !has ? "اكتب إجمالي التحميل عشان المؤشر يتحرك"
-    : state === "equal" ? "التحميل مساوي لقوة المحطة الحالية والمتبقي صفر"
-    : state === "over" ? `تنبيه: التحميل أعلى من قوة المحطة الحالية بـ${num(diff)} م³`
-    : `قوة المحطة الحالية أعلى من التحميل، المتبقي ${num(remain)} م³`;
-  return `<section class="load-gauge" aria-label="مؤشر التحميل">
-    <svg viewBox="0 0 320 190" width="100%" role="img" aria-label="مؤشر التحميل">
-      <path d="M ${160 - R * Math.cos(Math.PI / 6)} ${150 + R * Math.sin(Math.PI / 6)} A ${R} ${R} 0 1 1 ${160 + R * Math.cos(Math.PI / 6)} ${150 + R * Math.sin(Math.PI / 6)}"
-        fill="none" stroke="#d9e2cf" stroke-width="16" stroke-linecap="round"/>
-      <path d="M ${160 - R * Math.cos(Math.PI / 6)} ${150 + R * Math.sin(Math.PI / 6)} A ${R} ${R} 0 1 1 ${nx} ${ny}"
-        fill="none" stroke="${color}" stroke-width="16" stroke-linecap="round" stroke-dasharray="${ARC * frac} ${ARC}"/>
-      <circle cx="${nx}" cy="${ny}" r="9" fill="${color}"/>
-      <circle cx="160" cy="150" r="7" fill="#17301f"/>
-      <text x="160" y="120" text-anchor="middle" font-size="26" font-weight="800" fill="#17301f">${has ? num(loaded) : "—"}</text>
-      <text x="160" y="140" text-anchor="middle" font-size="12" fill="#63755f">م³ محمّلة</text>
-    </svg>
-    <p class="load-status" style="color:${color}">${status}</p>
-    <div class="load-scenarios">
-      <div class="load-scenario"><span>المحطة بكامل قوتها</span><b>${num(oilM3PerDay(full), 2)} م³</b><small>${int(full.count)} بئر شغالة</small></div>
-      <div class="load-scenario"><span>المحطة بعد التحويلات الحالية</span><b>${num(power, 2)} م³</b><small>${int(after.count)} بئر شغالة</small></div>
+  const hours = has && loaded > 0 && power > 0 ? loaded / (power / 24) : null;
+  const bbl = has ? loaded * BBL_PER_M3 : null;
+  return `<section class="load-digital" aria-label="مؤشر التحميل">
+    <div class="load-digital-head">
+      <span>إجمالي التحميل</span>
+      <span class="load-state is-${state}" style="background:${color}1a;color:${color};border-color:${color}55">${label}</span>
     </div>
+    <div class="load-big"><b>${has ? num(loaded) : "—"}</b><i>م³</i></div>
+    <div class="load-big-sub">${bbl === null ? "—" : num(bbl) + " برميل"} · بيتحسب ×6.2898</div>
+    <div class="load-digital-grid">
+      <div class="load-cell"><span>قوة المحطة الحالية</span><b>${num(power, 2)} م³</b><small>${int(after.count)} بئر شغالة · 24 ساعة</small></div>
+      <div class="load-cell"><span>${diff >= 0 ? "المتبقي" : "الزيادة"}</span>
+        <b style="color:${color}">${has ? num(Math.abs(diff), 2) + " م³" : "—"}</b>
+        <small>${has ? num(Math.abs(diff) * BBL_PER_M3) + " برميل" : "اكتب التحميل"}</small></div>
+      <div class="load-cell"><span>زمن التحميل</span><b>${hours === null ? "—" : num(hours)}</b><small>ساعة على القوة الحالية</small></div>
+      <div class="load-cell"><span>بكامل القوة</span><b>${num(oilM3PerDay(full), 2)} م³</b><small>${int(full.count)} بئر شغالة</small></div>
+    </div>
+    <p class="load-status" style="color:${color}">${state === "waiting" ? "اكتب إجمالي التحميل عشان المؤشر يتحرك"
+      : state === "equal" ? "التحميل مساوي لقوة المحطة الحالية والمتبقي صفر"
+      : state === "over" ? `تنبيه: التحميل أعلى من قوة المحطة الحالية بـ${num(diff)} م³`
+      : `قوة المحطة الحالية أعلى من التحميل، المتبقي ${num(remain)} م³`}</p>
   </section>`;
 }
 function trucksHtml(full, after) {
