@@ -160,7 +160,28 @@ async function load() {
 /* ---------- حسابات ---------- */
 const W = (name) => WELLS.get(name);
 const list = (key) => (DATA.groups[key] || []).map(W).filter(Boolean);
-const transferredSet = () => new Set(((DATA.transfer && DATA.transfer.transferred) || []).filter((t) => !t.returned_at).map((t) => t.name));
+const LOCAL_T_KEY = "cpf2-local-transfer-v2";
+const ALARM_KEY = "cpf2-alarm-v2";
+function localTransfer() {
+  try { return JSON.parse(localStorage.getItem(LOCAL_T_KEY) || "{}") || {}; } catch (e) { return {}; }
+}
+function setLocalTransfer(name, moved) {
+  const map = localTransfer();
+  map[name] = moved ? 1 : 0;
+  try { localStorage.setItem(LOCAL_T_KEY, JSON.stringify(map)); } catch (e) {}
+}
+function alarmOn() {
+  try { return localStorage.getItem(ALARM_KEY) === "1"; } catch (e) { return false; }
+}
+function setAlarm(on) {
+  try { localStorage.setItem(ALARM_KEY, on ? "1" : "0"); } catch (e) {}
+}
+const transferredSet = () => {
+  const set = new Set(((DATA.transfer && DATA.transfer.transferred) || []).filter((t) => !t.returned_at).map((t) => t.name));
+  const local = localTransfer();
+  Object.keys(local).forEach((name) => { if (local[name]) set.add(name); else set.delete(name); });
+  return set;
+};
 const isTransferred = (name) => transferredSet().has(name);
 const producing = (w) => (w.bfpd || 0) > 0;
 
@@ -258,6 +279,7 @@ function powerBlock() {
         <h2>المحطة شغالة بعد التحويلات</h2>
       </div>
       <span class="power-deducted-badge">${int(deducted)} بئر مخصومة</span>
+      <button type="button" class="alarm-btn${alarmOn() ? " is-on" : ""}" id="alarm-toggle" aria-pressed="${alarmOn()}">${alarmOn() ? "🔔 اللارم شغال" : "🔕 اللارم مقفول"}</button>
     </div>
     <div class="power-count"><b>${int(t.count)}</b><span>بئر شغالة</span></div>
     <div class="power-hourly">
@@ -286,7 +308,7 @@ function destinationCards() {
     const parts = [];
     if (hidden) parts.push(`${int(hidden)} بئر East متحولة على CPF3 — بياناتهم مخفية`);
     if (wells.length) parts.push(`${int(wells.length)} بئر متحولة ظاهرة · الشغالة ${int(t.count)} · زيت ${num(t.bopd)} BOPD · جروس ${num(t.bfpd)} BFPD`);
-    return `<a class="destination-card ${tone} ${lit ? "is-lit" : "is-dim"}" href="#/${route}">
+    return `<a class="destination-card ${tone} ${lit ? "is-lit" : "is-dim"}${lit && alarmOn() ? " alarm-lit" : ""}" href="#/${route}">
       <span class="destination-lamp" aria-hidden="true"></span>
       <span class="destination-text"><b>${esc(title)}</b>
       <small>${lit ? esc(parts.join(" · ")) : "فاضية — مفيش تحويل"}</small></span>
@@ -322,12 +344,41 @@ function viewOverview() {
   }).filter((x) => x.d !== null && x.d > 0).sort((a, b) => b.d - a.d).slice(0, 8);
   return `${powerBlock()}
   ${destinationCards()}
-  ${folderGrid()}
+  ${window.LAYOUT === "b" ? "" : folderGrid()}
   <p class="note home-note">الدوس على أي فولدر يفتح اللي جواه. الأرقام بتتحدث لوحدها من التطبيق الأصلي كل مرة تفتح الصفحة أو تدوس تحديث.</p>
   <h3 class="sub">أعلى الآبار صافي زيت</h3>
   ${wellsTable(top, { station: true })}
   <h3 class="sub">أكبر التغيرات في صافي الزيت</h3>
   ${changes.length ? wellsTable(changes.map((x) => x.w), { station: true }) : `<p class="empty">لا تغيرات مسجلة.</p>`}`;
+}
+
+function directionState(dir) {
+  const wells = dir === "east" ? eastAll() : list("west");
+  const moved = wells.filter((w) => isTransferred(w.name)).length;
+  return { dir, label: dir === "east" ? "East" : "West", total: wells.length, moved, active: wells.length - moved };
+}
+function transferButtons() {
+  const card = (dir) => {
+    const st = directionState(dir);
+    const cls = st.moved === 0 ? "is-on" : st.active === 0 ? "is-moved" : "is-partial";
+    const badge = st.moved === 0 ? `<span class="badge badge-onstation">على المحطة</span>`
+      : st.active === 0 ? `<span class="badge badge-transferred">متحول كله</span>`
+      : `<span class="badge badge-partial">جزء متحول</span>`;
+    const status = `${int(st.active)} على المحطة من ${int(st.total)} — ${int(st.moved)} متحول برّه الجدول والحساب`;
+    return `<div class="transfer-dir ${cls}" data-direction="${dir}">
+      <div class="transfer-dir-head"><b>${st.label}</b>${badge}</div>
+      <p class="transfer-dir-status">${status}</p>
+      <div class="transfer-dir-actions">
+        <button type="button" class="is-transfer" data-transfer-all="${dir}" data-to="1" ${st.active === 0 ? "disabled" : ""}>تحويل ${st.label} على 3</button>
+        <button type="button" class="is-return" data-transfer-all="${dir}" data-to="0" ${st.moved === 0 ? "disabled" : ""}>رجوع ${st.label} على 2</button>
+      </div></div>`;
+  };
+  return `<section class="all-transfer" aria-label="أزرار تحويل من 2 الى 3">
+    <div class="all-transfer-head"><h3>تحويل من 2 الى 3</h3>
+      <span>دوس «تحويل» الاتجاه يختفي من الجدول والحساب، و«رجوع» يرجّعه.</span></div>
+    <div class="all-transfer-grid">${card("east")}${card("west")}</div>
+    <p class="all-transfer-note">الأزرار دي بتغيّر على جهاز اللي داس بس (بتتحفظ في متصفحه) — مش بتكتب في الشيت ولا في البيانات.</p>
+  </section>`;
 }
 
 /* ---------- جميع الآبار ---------- */
@@ -346,6 +397,7 @@ function viewAll() {
     { label: "قوة المحطة الشغالة", t },
     { label: "كل الآبار (محطة + CPF-3)", t: allTotals() },
   ])}
+  ${transferButtons()}
   <h3 class="sub">آبار محطة 2 (${int(st.length)})</h3>
   ${wellsTable([...st].sort((a, b) => (b.bopd || 0) - (a.bopd || 0)))}
   <h3 class="sub">آبار CPF-3 West على محطة 2 (${int(west.length)})</h3>
@@ -388,6 +440,7 @@ function viewStation3() {
   const log = (DATA.transfer && DATA.transfer.log) || [];
   return `<h2 class="section">صفحة محطة 3</h2>
   <p class="page-sub">East ${int(moved.length)} على CPF3 و${int(stayed.length)} على CPF2 · West ${int(west.length)} على CPF2 · بيانات ${esc(arDate(LIVE.date))}</p>
+  ${transferButtons()}
   ${totalsTable([{ label: "East المتحولة على CPF3", t: totals(moved) }, { label: "East اللي على CPF2", t: totals(stayed) }, { label: "West على CPF2", t: totals(west) }])}
   <h3 class="sub">East على CPF3 (${int(moved.length)}) — الأسماء والعدد بس</h3>
   <p class="note">${moved.map((w) => esc(w.name)).join(" · ") || "مفيش"}</p>
@@ -724,6 +777,17 @@ function bind() {
   document.querySelectorAll("#app tr[data-well]").forEach((tr) => {
     tr.addEventListener("click", () => { location.hash = "#/well/" + encodeURIComponent(tr.dataset.well); });
   });
+  document.querySelectorAll("[data-transfer-all]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const dir = btn.dataset.transferAll;
+      const to = btn.dataset.to === "1";
+      const wells = dir === "east" ? eastAll() : list("west");
+      wells.forEach((w) => setLocalTransfer(w.name, to));
+      render();
+    });
+  });
+  const alarmBtn = document.getElementById("alarm-toggle");
+  if (alarmBtn) alarmBtn.addEventListener("click", () => { setAlarm(!alarmOn()); render(); });
   const sform = document.getElementById("search-form");
   if (sform) {
     const input = document.getElementById("search-input");
