@@ -1,25 +1,9 @@
-/* CPF2 dashboard — service worker.
-   الأرقام: network-first دايمًا لملفات البيانات (موقعك وملفات تطبيق Scimitar)،
-   عشان الأرقام ما تبقاش قديمة. الكاش بيتستخدم بس لما الشبكة تقطع.
-   واجهة التطبيق (main.js / main.css / الأيقونات والخطوط) cache-first. */
-
-const CACHE = 'cpf2-dash-v2';
-
-const SHELL = [
-  './',
-  'index.html',
-  'manifest.webmanifest',
-  'icon-192.png',
-  'icon-512.png'
-];
-
-const SHELL_SET = new Set(SHELL.map((p) => new URL(p, self.registration.scope).pathname));
+const CACHE = 'cpf2-dash-v3';
+const SHELL = ['./', 'index.html', 'styles.css?v=1', 'app.js?v=1', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE)
-      .then((cache) => cache.addAll(SHELL))
-      .then(() => self.skipWaiting())
+    caches.open(CACHE).then((cache) => cache.addAll(SHELL)).then(() => self.skipWaiting())
   );
 });
 
@@ -32,54 +16,16 @@ self.addEventListener('activate', (event) => {
 });
 
 self.addEventListener('fetch', (event) => {
-  const request = event.request;
-  if (request.method !== 'GET') return;
-
-  const url = new URL(request.url);
-
-  /* بيانات: network-first، والكاش بديل لو الشبكة قطعت. */
-  if (url.origin !== self.location.origin) {
-    event.respondWith(
-      fetch(request)
-        .then((response) => {
-          if (response && response.ok) {
-            const copy = response.clone();
-            caches.open(CACHE).then((cache) => cache.put(request, copy)).catch(() => {});
-          }
-          return response;
-        })
-        .catch(() => caches.match(request).then((hit) => hit || Response.error()))
-    );
-    return;
-  }
-
-  /* فتح التطبيق: network-first للصفحة، وبديل محفوظ لو مفيش نت. */
-  if (request.mode === 'navigate') {
-    event.respondWith(
-      fetch(request)
-        .then((response) => {
-          const copy = response.clone();
-          caches.open(CACHE).then((cache) => cache.put('index.html', copy)).catch(() => {});
-          return response;
-        })
-        .catch(() => caches.match('index.html').then((hit) => hit || caches.match('./')))
-    );
-    return;
-  }
-
-  /* واجهة التطبيق: cache-first. */
-  if (SHELL_SET.has(url.pathname)) {
-    event.respondWith(
-      caches.match(request).then((hit) => {
-        if (hit) return hit;
-        return fetch(request).then((response) => {
-          if (response && response.ok) {
-            const copy = response.clone();
-            caches.open(CACHE).then((cache) => cache.put(request, copy)).catch(() => {});
-          }
-          return response;
-        });
+  const url = new URL(event.request.url);
+  if (url.origin !== location.origin) return; // بيانات التطبيق الأصلي: شبكة على طول
+  if (event.request.method !== 'GET') return;
+  event.respondWith(
+    fetch(event.request)
+      .then((response) => {
+        const copy = response.clone();
+        caches.open(CACHE).then((cache) => cache.put(event.request, copy)).catch(() => {});
+        return response;
       })
-    );
-  }
+      .catch(() => caches.match(event.request).then((hit) => hit || caches.match('index.html')))
+  );
 });
