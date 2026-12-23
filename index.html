@@ -5,10 +5,10 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>مساعد إنتاج CPF2</title>
 <meta name="description" content="آبار محطة CPF2 و CPF-3: الجروس وصافي الزيت والواتر كات، أرقام لايف من تطبيق Scimitar.">
-<meta name="theme-color" content="#f4efec">
+<meta name="theme-color" content="#0d1218">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="CPF2">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
@@ -5510,6 +5510,89 @@ button.file-compare-head {
 /*! tailwindcss v3.4.19 | MIT License | https://tailwindcss.com*/
 
 
+
+/* ============================================================
+   الوضع الغامق — الاتجاه اللي اختاره محمود (23/12/2026)
+   نفس التخطيط بالحرف، الألوان بس. تباين عالي عشان يبان في الشمس.
+   ============================================================ */
+:root{
+  color-scheme: dark;
+  /* kit */
+  --text-primary:#f3f7fb;
+  --text-secondary:rgba(243,247,251,.74);
+  --text-tertiary:rgba(243,247,251,.52);
+  --text-placeholder:rgba(243,247,251,.40);
+  --background:212 27% 7%;
+  --background-2:#0f151c;
+  --background-3:#141c25;
+  --foreground:210 40% 97%;
+  --card:212 24% 11%;
+  --card-foreground:210 40% 97%;
+  --popover:212 24% 11%;
+  --popover-foreground:210 40% 97%;
+  --primary:158 62% 52%;
+  --primary-foreground:212 30% 7%;
+  --secondary:212 18% 16%;
+  --secondary-foreground:210 40% 97%;
+  --muted:212 18% 16%;
+  --muted-foreground:210 16% 72%;
+  --accent:158 62% 52%;
+  --accent-foreground:212 30% 7%;
+  --border:212 16% 21%;
+  --input:212 16% 21%;
+  --ring:158 62% 52%;
+  --hover:rgba(255,255,255,.07);
+  --active:rgba(255,255,255,.12);
+  --selected:rgba(255,255,255,.08);
+  --badge:rgba(255,255,255,.09);
+  --loading:rgba(255,255,255,.07);
+  /* design system */
+  --ds-background-1:#161e27;
+  --ds-background-2:#0d1218;
+  --ds-background-3:#1e2732;
+  --ds-foreground-1:#f3f7fb;
+  --ds-foreground-2:rgba(243,247,251,.76);
+  --ds-foreground-3:rgba(243,247,251,.56);
+  --ds-foreground-4:rgba(243,247,251,.28);
+  --ds-foreground-5:rgba(255,255,255,.07);
+  --ds-muted:#1a232d;
+  --ds-on-primary:#0b1116;
+  --ds-success:#35d399;
+  --ds-success-wash:rgba(53,211,153,.15);
+  --ds-danger:#ff6b78;
+  --ds-danger-wash:rgba(255,107,120,.15);
+  --ds-hairline:rgba(243,247,251,.14);
+  --ds-scrim:rgba(3,7,11,.66);
+  --ds-white:#161e27;
+  --ds-page:#0d1218;
+  --ds-hover-strong:rgba(255,255,255,.12);
+  --ds-shadow-control:0 1px 2px rgba(0,0,0,.55);
+  --ds-ring:0 0 0 1px rgba(255,255,255,.06);
+  /* app */
+  --cpf-soft:#161e27;
+  --cpf-soft-2:#202a35;
+  --cpf-ink:#f3f7fb;
+  --cpf-ink-2:#adbac7;
+  --cpf-ink-4:#6d7a88;
+  --cpf-line:rgba(243,247,251,.14);
+  --cpf-accent:#35d399;
+}
+html,body{background:#0d1218;color:#f3f7fb}
+::selection{background:rgba(53,211,153,.28);color:#fff}
+.cpf-card,
+.cpf-totals,
+.cpf-trend,
+.cpf-filter{box-shadow:inset 0 0 0 1px rgba(255,255,255,.055)}
+.cpf-card:hover{background:#1b242e}
+.cpf-filter-btn.is-on{background:#35d399;color:#08120d;box-shadow:0 1px 3px rgba(0,0,0,.5)}
+.cpf-subtab[aria-current=page]{background:#35d399;color:#08120d}
+.cpf-bar{background:#243040}
+.cpf-tag,.cpf-badge{background:#243040;color:#c2ccd6}
+.cpf-tag-moved{background:transparent;color:#35d399;box-shadow:inset 0 0 0 1px #35d399}
+.cpf-up{color:#35d399}
+.cpf-down{color:#ff6b78}
+.file-button{background:#1b242e;border-color:rgba(243,247,251,.16);color:#f3f7fb}
+.file-button:hover{background:#243040}
 </style>
 </head>
 <body>
@@ -18790,12 +18873,12 @@ Please change the parent <Route path="${parentPath}"> to <Route path="${parentPa
     return /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("div", { className: "cpf-trend", children: [
       /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("svg", { viewBox: `0 0 ${W3} ${H2}`, className: "cpf-trend-svg", role: "img", "aria-label": "\u0635\u0627\u0641\u064A \u0627\u0644\u0632\u064A\u062A \u0622\u062E\u0631 14 \u064A\u0648\u0645", children: [
         /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("defs", { children: /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("linearGradient", { id: "cpf-fade", x1: "0", y1: "0", x2: "0", y2: "1", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("stop", { offset: "0%", stopColor: "#73a89a", stopOpacity: "0.22" }),
-          /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("stop", { offset: "100%", stopColor: "#73a89a", stopOpacity: "0" })
+          /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("stop", { offset: "0%", stopColor: "#35d399", stopOpacity: "0.22" }),
+          /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("stop", { offset: "100%", stopColor: "#35d399", stopOpacity: "0" })
         ] }) }),
         /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("path", { d: area, fill: "url(#cpf-fade)" }),
-        /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("path", { d: line, fill: "none", stroke: "#73a89a", strokeWidth: "2", strokeLinejoin: "round", strokeLinecap: "round" }),
-        /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("circle", { cx: x2(points.length - 1), cy: y(last.bopd), r: "3.2", fill: "#73a89a" })
+        /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("path", { d: line, fill: "none", stroke: "#35d399", strokeWidth: "2", strokeLinejoin: "round", strokeLinecap: "round" }),
+        /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("circle", { cx: x2(points.length - 1), cy: y(last.bopd), r: "3.2", fill: "#35d399" })
       ] }),
       /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("div", { className: "cpf-trend-foot", dir: "ltr", children: [
         /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("span", { children: shortDate(points[0].date) }),
