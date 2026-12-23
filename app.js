@@ -281,13 +281,13 @@ function powerBlock() {
       <span class="power-row-label">${esc(label)}</span>
       <span class="power-row-rates">${esc(value)}</span></div>`;
   return `<section class="current-power is-after">
+    <div class="alarm-bar">${alarmSwitchHtml()}</div>
     <div class="power-top">
       <div>
         <p class="current-power-kicker">القوة الحالية للمحطة</p>
         <h2>المحطة شغالة بعد التحويلات</h2>
       </div>
       <span class="power-deducted-badge">${int(deducted)} بئر مخصومة</span>
-      ${alarmSwitchHtml()}
     </div>
     <div class="power-count"><b>${int(t.count)}</b><span>بئر شغالة</span></div>
     <div class="power-hourly">
