@@ -3,7 +3,7 @@
    عشان الأرقام ما تبقاش قديمة. الكاش بيتستخدم بس لما الشبكة تقطع.
    واجهة التطبيق (main.js / main.css / الأيقونات والخطوط) cache-first. */
 
-const CACHE = 'cpf2-dash-v1';
+const CACHE = 'cpf2-dash-v2';
 
 const SHELL = [
   './',
