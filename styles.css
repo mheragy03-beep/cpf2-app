@@ -1682,3 +1682,15 @@ tbody tr.clickable:active { background: var(--cream-2); }
   .table-wrap th.col-water, .table-wrap td.col-water,
   .table-wrap th.col-cmp, .table-wrap td.col-cmp { display: none; }
 }
+
+/* منع أي عنصر إنه يوسّع الصفحة أفقياً على الموبايل */
+html, body { max-width: 100%; overflow-x: hidden; }
+#app, main { max-width: 100%; }
+img, svg, table { max-width: 100%; }
+.trucks-row { flex-wrap: wrap; row-gap: .25rem; }
+.trucks-row span { white-space: normal; }
+.load-scenario-head { display: flex; flex-wrap: wrap; gap: .25rem .6rem; }
+.load-scenario-head h3 { margin: 0; }
+.load-scenario-head span { font-size: .8rem; color: var(--muted); }
+.load-scenarios { grid-template-columns: 1fr 1fr; }
+.load-scenario b { word-break: break-word; }
