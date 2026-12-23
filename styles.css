@@ -1694,3 +1694,26 @@ img, svg, table { max-width: 100%; }
 .load-scenario-head span { font-size: .8rem; color: var(--muted); }
 .load-scenarios { grid-template-columns: 1fr 1fr; }
 .load-scenario b { word-break: break-word; }
+
+/* عناوين الجداول: تتلف لو طويلة بدل ما تتقص */
+.table-wrap th { white-space: normal !important; line-height: 1.25; font-size: .7rem; }
+.table-wrap td { white-space: nowrap; }
+.table-wrap table { table-layout: auto; }
+@media (max-width: 430px) {
+  .table-wrap th { padding: 6px 3px; }
+  .table-wrap td { padding: 6px 4px; }
+}
+
+/* المؤشر الرقمي بدل القرص */
+.load-digital { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: .8rem .9rem; box-shadow: var(--shadow); margin-bottom: .8rem; }
+.load-digital-head { display: flex; align-items: center; justify-content: space-between; gap: .5rem; font-size: .82rem; color: var(--muted); }
+.load-state { font-size: .72rem; font-weight: 800; border: 1px solid; border-radius: 999px; padding: .1rem .55rem; }
+.load-big { display: flex; align-items: baseline; justify-content: center; gap: .35rem; margin: .3rem 0 .1rem; }
+.load-big b { font-size: 2.5rem; line-height: 1.05; color: var(--ink); letter-spacing: -.01em; }
+.load-big i { font-style: normal; font-size: .95rem; color: var(--muted); font-weight: 700; }
+.load-big-sub { text-align: center; font-size: .78rem; color: var(--muted); }
+.load-digital-grid { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; margin: .7rem 0 .2rem; }
+.load-cell { background: #f2f5e7; border: 1px solid var(--line); border-radius: 14px; padding: .5rem .55rem; }
+.load-cell span { display: block; font-size: .72rem; color: var(--muted); }
+.load-cell b { display: block; font-size: 1.02rem; color: var(--teal); }
+.load-cell small { display: block; font-size: .68rem; color: var(--muted); }
