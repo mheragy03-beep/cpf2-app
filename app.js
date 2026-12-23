@@ -317,7 +317,7 @@ function destinationCards() {
   const basins = list("basins");
   return `<h3 class="sub home-sub">وجهات التحويل</h3>
   <div class="destination-grid" aria-label="صفحات وجهات التحويل">
-    ${mk("station3", "dest-station3", "صفحة محطة 3", eastOnStation(), eastAll().length - eastOnStation().length)}
+    ${mk("station3", "dest-station3", "صفحة محطة 3", eastAll().filter((w) => isTransferred(w.name)), 0)}
     ${mk("tank-is140", "dest-tank", "صفحة تنكات IS-140", [], 0)}
     ${mk("tank-zs35", "dest-tank", "صفحة تنكات ZS-35", [], 0)}
     ${mk("basins", "dest-basins", "برتشن الأحواض", basins, 0)}
@@ -442,8 +442,8 @@ function viewStation3() {
   <p class="page-sub">East ${int(moved.length)} على CPF3 و${int(stayed.length)} على CPF2 · West ${int(west.length)} على CPF2 · بيانات ${esc(arDate(LIVE.date))}</p>
   ${transferButtons()}
   ${totalsTable([{ label: "East المتحولة على CPF3", t: totals(moved) }, { label: "East اللي على CPF2", t: totals(stayed) }, { label: "West على CPF2", t: totals(west) }])}
-  <h3 class="sub">East على CPF3 (${int(moved.length)}) — الأسماء والعدد بس</h3>
-  <p class="note">${moved.map((w) => esc(w.name)).join(" · ") || "مفيش"}</p>
+  <h3 class="sub">East على CPF3 (${int(moved.length)}) — ${int(totals(moved).count)} شغالة · زيت ${num(totals(moved).bopd)} BOPD · جروس ${num(totals(moved).bfpd)} BFPD</h3>
+  ${wellsTable([...moved].sort((a, b) => (b.bopd || 0) - (a.bopd || 0)))}
   <h3 class="sub">East اللي لسه على CPF2 (${int(stayed.length)})</h3>
   ${wellsTable([...stayed].sort((a, b) => (b.bopd || 0) - (a.bopd || 0)))}
   <h3 class="sub">West على CPF2 (${int(west.length)})</h3>
