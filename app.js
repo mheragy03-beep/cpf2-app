@@ -224,14 +224,14 @@ function wellsTable(wells, opts) {
       ${opts.station ? `<td>${wellBadge(w)}</td>` : ""}
       <td class="num">${num(w.bfpd)}</td>
       <td class="num"><b>${num(w.bopd)}</b></td>
-      <td class="num">${num(w.water)}</td>
+      <td class="num col-water">${num(w.water)}</td>
       <td class="num">${w.wc == null ? "—" : num(w.wc) + "%"}</td>
-      <td class="${cmpClass(w.comparison)}">${esc(w.comparison || "—")}</td>
+      <td class="col-cmp ${cmpClass(w.comparison)}">${esc(w.comparison || "—")}</td>
     </tr>`).join("");
   return `<div class="table-wrap"><table>
     <thead><tr><th>م</th><th>البئر</th>${opts.station ? "<th>المحطة</th>" : ""}
       <th class="num">الجروس BFPD</th><th class="num">صافي الزيت BOPD</th>
-      <th class="num">المياه</th><th class="num">الواتر كات</th><th>المقارنة</th></tr></thead>
+      <th class="num col-water">المياه</th><th class="num">الواتر كات</th><th class="col-cmp">المقارنة</th></tr></thead>
     <tbody>${rows}</tbody></table></div>`;
 }
 function totalsTable(rows) {
@@ -644,39 +644,133 @@ function viewWell(name) {
 }
 
 /* ---------- التحميل ---------- */
+const LOAD_KEY = "cpf2-loading-inputs-v1";
+function loadInputs() {
+  try { return JSON.parse(localStorage.getItem(LOAD_KEY) || "{}") || {}; } catch (e) { return {}; }
+}
+function saveInputs(v) {
+  try { localStorage.setItem(LOAD_KEY, JSON.stringify(v)); } catch (e) {}
+}
+function fullPowerTotals() {
+  return totals([...list("station"), ...list("west"), ...list("east")]);
+}
+function oilM3PerDay(t) { return (t.bopd || 0) * M3_PER_BBL; }
+function gaugeHtml(full, after, loaded) {
+  const power = oilM3PerDay(after);
+  const has = loaded !== null && !Number.isNaN(loaded);
+  const diff = has ? loaded - power : 0;
+  const state = !has ? "waiting" : Math.abs(diff) < 0.05 ? "equal" : diff > 0 ? "over" : "under";
+  const color = state === "over" ? "#b42318" : state === "equal" ? "#c98a1b" : state === "under" ? "#1a9e6b" : "#63755f";
+  const frac = power > 0 && has ? Math.max(0, Math.min(1, loaded / power)) : 0;
+  const R = 118, C = 2 * Math.PI * R, ARC = C * (240 / 360);
+  const ang = (150 + 240 * frac) * Math.PI / 180;
+  const nx = 160 + 92 * Math.cos(ang), ny = 150 + 92 * Math.sin(ang);
+  const remain = power - (has ? loaded : 0);
+  const status = !has ? "اكتب إجمالي التحميل عشان المؤشر يتحرك"
+    : state === "equal" ? "التحميل مساوي لقوة المحطة الحالية والمتبقي صفر"
+    : state === "over" ? `تنبيه: التحميل أعلى من قوة المحطة الحالية بـ${num(diff)} م³`
+    : `قوة المحطة الحالية أعلى من التحميل، المتبقي ${num(remain)} م³`;
+  return `<section class="load-gauge" aria-label="مؤشر التحميل">
+    <svg viewBox="0 0 320 190" width="100%" role="img" aria-label="مؤشر التحميل">
+      <path d="M ${160 - R * Math.cos(Math.PI / 6)} ${150 + R * Math.sin(Math.PI / 6)} A ${R} ${R} 0 1 1 ${160 + R * Math.cos(Math.PI / 6)} ${150 + R * Math.sin(Math.PI / 6)}"
+        fill="none" stroke="#d9e2cf" stroke-width="16" stroke-linecap="round"/>
+      <path d="M ${160 - R * Math.cos(Math.PI / 6)} ${150 + R * Math.sin(Math.PI / 6)} A ${R} ${R} 0 1 1 ${nx} ${ny}"
+        fill="none" stroke="${color}" stroke-width="16" stroke-linecap="round" stroke-dasharray="${ARC * frac} ${ARC}"/>
+      <circle cx="${nx}" cy="${ny}" r="9" fill="${color}"/>
+      <circle cx="160" cy="150" r="7" fill="#17301f"/>
+      <text x="160" y="120" text-anchor="middle" font-size="26" font-weight="800" fill="#17301f">${has ? num(loaded) : "—"}</text>
+      <text x="160" y="140" text-anchor="middle" font-size="12" fill="#63755f">م³ محمّلة</text>
+    </svg>
+    <p class="load-status" style="color:${color}">${status}</p>
+    <div class="load-scenarios">
+      <div class="load-scenario"><span>المحطة بكامل قوتها</span><b>${num(oilM3PerDay(full), 2)} م³</b><small>${int(full.count)} بئر شغالة</small></div>
+      <div class="load-scenario"><span>المحطة بعد التحويلات الحالية</span><b>${num(power, 2)} م³</b><small>${int(after.count)} بئر شغالة</small></div>
+    </div>
+  </section>`;
+}
+function trucksHtml(full, after) {
+  const row = (label, t) => {
+    const oil = oilM3PerDay(t);
+    return `<div class="trucks-row"><b>${esc(label)}</b>
+      <span>عربية 60 م³: <b>${num(oil / 60, 1)}</b></span>
+      <span>عربية 55 م³: <b>${num(oil / 55, 1)}</b></span></div>`;
+  };
+  return `<section class="trucks-box" aria-label="قوة المحطة كام عربية">
+    <div class="load-scenario-head"><h3>قوة المحطة كام عربية؟</h3>
+      <span>من صافي الزيت — عربية 60 متر وعربية 55 متر</span></div>
+    ${row("الوضع الحالي", after)}
+    ${row("بكامل قوتها", full)}
+    <p class="tank-meta">الحساب من صافي الزيت في 24 ساعة، وبيتغير مع معدلات صافي الزيت والتحويلات.</p>
+  </section>`;
+}
 function viewLoading() {
-  const t = power();
-  const m3h = t.bopd * M3_PER_BBL / 24;
+  const inputs = loadInputs();
+  const loaded = inputs.loaded_m3 === "" || inputs.loaded_m3 === undefined ? null : parseFloat(inputs.loaded_m3);
+  const full = fullPowerTotals();
+  const after = power();
   return `${folderHead("صفحة التحميل", "إجمالي التحميل بالمتر والمتبقي")}
-  <p class="note">قوة المحطة الحالية ${int(t.count)} بئر · جروس ${num(t.bfpd)} BFPD · صافي زيت ${num(t.bopd)} BOPD · صافي الزيت في الساعة ${num(m3h, 2)} م³/ساعة.</p>
+  <div id="loading-gauge">${gaugeHtml(full, after, loaded)}</div>
+  ${trucksHtml(full, after)}
   <form class="loading-form" id="loading-form">
     <label class="loading-field"><span>إجمالي التحميل بالمتر</span>
-      <input id="loading-m3" type="number" inputmode="decimal" min="0" step="any" placeholder="اكتب المتر" autocomplete="off">
-      <small>متر مكعب م³</small></label>
+      <input id="loading-m3" type="number" inputmode="decimal" min="0" step="any" placeholder="اكتب المتر" value="${inputs.loaded_m3 ? esc(inputs.loaded_m3) : ""}" autocomplete="off">
+      <small>متر مكعب م³ — فاضية افتراضيًا وقابلة للتعديل</small></label>
     <label class="loading-field loading-barrels-field"><span>إجمالي التحميل بالبراميل</span>
-      <output id="loading-barrels" class="loading-barrels-output" aria-live="polite">— برميل</output>
+      <output id="loading-barrels" class="loading-barrels-output" aria-live="polite">${loaded ? num(loaded * BBL_PER_M3) : "—"}</output>
       <small>برميل — بيتحسب لوحده ×6.2898</small></label>
+    <label class="loading-field"><span>العينة قبل التحميل</span>
+      <input id="sample-before-loading" type="number" inputmode="decimal" min="0" step="any" placeholder="مثال: 2٪" value="${inputs.sample_before_loading ? esc(inputs.sample_before_loading) : ""}" autocomplete="off">
+      <small>بالنسبة المئوية ٪ — فاضية افتراضيًا</small></label>
     <button type="button" class="loading-clear" id="loading-clear">مسح الإدخال</button>
   </form>
-  <div id="loading-results"></div>`;
+  <div id="loading-results">${loadingResultsHtml(full, after, inputs, loaded)}</div>
+  ${powerBlock()}
+  <p class="note">إجمالي التحميل بالمتر فاضي افتراضيًا واكتبه بنفسك، وخانة البراميل بتتحسب ×6.2898 فورًا، والعينة بالنسبة المئوية فاضية افتراضيًا. الحسابين بيتحسبوا من بيانات ${esc(arDate(LIVE.date))} وبيتحدثوا مع كل تحديث: الأول المحطة بكامل قوة آبارها، والتاني بعد التحويلات الحالية. الإدخالات محلية على الجهاز بس.</p>`;
+}
+function loadingResultsHtml(full, after, inputs, loaded) {
+  const power = oilM3PerDay(after);
+  const has = loaded !== null && !Number.isNaN(loaded);
+  const diff = has ? loaded - power : 0;
+  const alerts = [];
+  if (has && Math.abs(diff) >= 0.05) {
+    alerts.push(diff > 0
+      ? `<p class="load-alert is-over">التحميل أعلى من قوة المحطة الحالية بـ${num(diff)} م³ (${num(diff * BBL_PER_M3)} برميل).</p>`
+      : `<p class="load-alert is-under">المتبقي على قوة المحطة الحالية ${num(-diff)} م³ (${num(-diff * BBL_PER_M3)} برميل).</p>`);
+  }
+  const scenario = (label, t, cls) => {
+    const oil = oilM3PerDay(t);
+    const remain = has ? oil - loaded : null;
+    const hours = has && loaded > 0 && oil > 0 ? loaded / (oil / 24) : null;
+    return `<section class="load-scenario-block ${cls}">
+      <h3>${esc(label)}</h3>
+      <div class="stat-grid">
+        <div class="stat-tile"><span>الآبار الشغالة</span><b>${int(t.count)}</b><small>بئر</small></div>
+        <div class="stat-tile"><span>صافي الزيت في 24 ساعة</span><b>${num(oil, 2)}</b><small>م³ · ${num(t.bopd)} BOPD</small></div>
+        <div class="stat-tile"><span>المتبقي</span><b>${remain === null ? "—" : num(remain)}</b><small>م³</small></div>
+        <div class="stat-tile"><span>زمن التحميل</span><b>${hours === null ? "—" : num(hours)}</b><small>ساعة</small></div>
+      </div></section>`;
+  };
+  const sample = String(inputs.sample_before_loading || "").trim();
+  return `${alerts.join("")}
+    ${scenario("المحطة بكامل قوتها", full, "is-full")}
+    ${scenario("المحطة بعد التحويلات", after, "is-after")}
+    <section class="load-sample"><h3>العينة قبل التحميل</h3>
+      <p class="note">${sample ? `العينة المسجلة: ${esc(sample)}٪` : "مفيش عينة مسجلة — الخانة فوق فاضية."}</p></section>`;
 }
 function loadingCalc() {
   const input = document.getElementById("loading-m3");
+  const sampleEl = document.getElementById("sample-before-loading");
   const out = document.getElementById("loading-barrels");
+  if (!input || !out) return;
+  const loaded = input.value === "" ? null : parseFloat(input.value);
+  saveInputs({ loaded_m3: input.value, sample_before_loading: sampleEl ? sampleEl.value : "" });
+  out.textContent = loaded !== null && !Number.isNaN(loaded) ? num(loaded * BBL_PER_M3) : "—";
+  const full = fullPowerTotals();
+  const after = power();
+  const g = document.getElementById("loading-gauge");
+  if (g) g.innerHTML = gaugeHtml(full, after, loaded);
   const res = document.getElementById("loading-results");
-  if (!input || !out || !res) return;
-  const m3 = parseFloat(input.value);
-  if (!m3 || m3 <= 0) { out.textContent = "— برميل"; res.innerHTML = ""; return; }
-  const bbl = m3 * BBL_PER_M3;
-  out.textContent = `${num(bbl)} برميل`;
-  const t = power();
-  const m3h = t.bopd * M3_PER_BBL / 24;
-  const hours = m3h > 0 ? m3 / m3h : null;
-  res.innerHTML = `<div class="stat-grid">
-    <div class="stat-tile"><span>التحميل بالمتر</span><b>${num(m3)}</b><small>م³</small></div>
-    <div class="stat-tile"><span>التحميل بالبراميل</span><b>${num(bbl)}</b><small>برميل</small></div>
-    <div class="stat-tile"><span>الوقت المتوقع</span><b>${hours == null ? "—" : num(hours)}</b><small>ساعة على صافي الزيت الحالي</small></div>
-  </div>`;
+  if (res) res.innerHTML = loadingResultsHtml(full, after, loadInputs(), loaded);
 }
 
 /* ---------- حساب الاحتياطي ---------- */
@@ -798,8 +892,11 @@ function bind() {
   const lform = document.getElementById("loading-form");
   if (lform) {
     document.getElementById("loading-m3").addEventListener("input", loadingCalc);
+    const sampleEl = document.getElementById("sample-before-loading");
+    if (sampleEl) sampleEl.addEventListener("input", loadingCalc);
     document.getElementById("loading-clear").addEventListener("click", () => {
       document.getElementById("loading-m3").value = "";
+      const sEl = document.getElementById("sample-before-loading"); if (sEl) sEl.value = "";
       loadingCalc();
     });
     loadingCalc();
