@@ -574,10 +574,46 @@ function viewTop30() {
     <td>${esc(r.station || "")}</td><td class="num">${num(r.bfpd)}</td><td class="num"><b>${num(r.bopd)}</b></td><td class="num">${r.wc == null ? "—" : num(r.wc) + "%"}</td></tr>`).join("")}
   </tbody></table></div>`;
 }
+const FOLLOW_NAMES = ["IS-155","CS-18","CS-25","CS-24","CS-30","CS-34","CS-35","CS-50","CS-52","CS-53","IS-164","IS-56","IS-131","IS-7","IS-22","IS-404","IS-406","IS-407","IS-240","IS-241","IS-242","IS-243","IS-244","IS-413","IS-414","IS-415","ZS-45","IS-412","IS-121","IS-120","IS-99","IS-293","IS-152","IS-369","IS-373","IS-125","IS-102","IS-292","IS-401","IS-295","IS-375"];
+const FOLLOW_CLOSED_NAMES = ["CS-22","CS-20","CS-21","CS-17","CS-19","CS-317","CS-318","CS-31","CS-27","CS-23","CS-28","CS-26","CS-29","CS-32","CS-33","CS-37","CS-38","CS-40","CS-41","CS-39","CS-54","CS-60","CS-58","CS-56","CS-57","CS-59","CS-55","CS-51","CS-346","CS-347","CS-348","CS-349","CS-350","CS-355","CS-351","CS-353","CS-357","CS-359","IS-130","IS-94","IS-11","IS-250","IS-158","IS-133","IS-84","IS-57","IS-85","IS-55","ZS-43","ZS-47","ZS-34","ZS-32","ZS-33","ZS-36"];
+function followListWells() {
+  return FOLLOW_NAMES.map((n) => W(n) || { name: n, station: "CPF2", bfpd: 0, bopd: 0, water: 0, wc: null, comparison: "—", status: "—", groups: [] });
+}
+function followClosedExtra() {
+  const have = new Set(followListWells().map((w) => w.name));
+  return FOLLOW_CLOSED_NAMES.filter((n) => !have.has(n)).map((n) => W(n) || { name: n, station: "CPF2", bfpd: 0, bopd: 0, water: 0, wc: null, comparison: "—", status: "مغلق", groups: [] });
+}
+function followRunning(w) {
+  if (FOLLOW_CLOSED_NAMES.includes(w.name) && !(w.bfpd > 0)) return false;
+  return w.status === "Producer" && Number(w.bfpd || 0) > 0;
+}
+function followTable(wells) {
+  if (!wells.length) return `<p class="empty">مفيش آبار في القسم ده.</p>`;
+  return `<div class="table-wrap"><table><thead><tr><th>م</th><th>البئر</th><th>الحالة</th><th class="num">الجروس</th><th class="num">الزيت</th></tr></thead><tbody>
+    ${wells.map((w, i) => `<tr class="clickable" data-well="${esc(w.name)}"><td>${i + 1}</td>
+      <td class="well">${esc(w.name)}</td>
+      <td>${followRunning(w) ? '<span class="badge badge-running">شغال</span>' : '<span class="stopped-lamp is-lit"><i aria-hidden="true"></i>واقف</span>'}</td>
+      <td class="num">${num(w.bfpd)}</td><td class="num"><b>${num(w.bopd)}</b></td></tr>`).join("")}
+  </tbody></table></div>`;
+}
 function viewFollow() {
-  const wells = list("follow");
-  return `${folderHead(`توتال آبار المتابعة (${wells.length})`, "آبار متابعة برّه قوة المحطة وجميع الآبار")}
-  ${wellsTable([...wells].sort((a, b) => (b.bopd || 0) - (a.bopd || 0)))}`;
+  const list = followListWells();
+  const closed = followClosedExtra();
+  const all = [...list, ...closed];
+  const running = all.filter(followRunning);
+  const stopped = all.filter((w) => !followRunning(w));
+  const tRun = totals(running);
+  const tAll = totals(all);
+  return `${folderHead(`توتال آبار المتابعة (${int(list.length)})`, "قائمة واحدة من غير تصنيف تنكات ولا أحواض · آبار المتابعة برّه قوة المحطة")}
+  ${totalsTable([
+    { label: "آبار المتابعة الشغالة", t: tRun },
+    { label: "آبار المتابعة كلها (مع المغلقة)", t: tAll },
+  ])}
+  <p class="note">آبار المتابعة ${int(list.length)} في القائمة، ${int(running.filter((w) => list.some((x) => x.name === w.name)).length)} شغالة، و${int(stopped.length)} واقفة/مغلقة (منهم ${int(closed.length)} بئر مغلق مش في بيانات المعدلات الحالية). IS-7 وIS-121 ضمن القائمة زي موقعه.</p>
+  <h3 class="sub">آبار المتابعة (${int(list.length)})</h3>
+  ${followTable([...list].sort((a, b) => (b.bopd || 0) - (a.bopd || 0)))}
+  <h3 class="sub">الآبار المغلقة — ${int(closed.length)} بئر</h3>
+  ${followTable(closed)}`;
 }
 
 /* ---------- البحث ---------- */
