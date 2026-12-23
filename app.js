@@ -171,10 +171,18 @@ function setLocalTransfer(name, moved) {
   try { localStorage.setItem(LOCAL_T_KEY, JSON.stringify(map)); } catch (e) {}
 }
 function alarmOn() {
-  try { return localStorage.getItem(ALARM_KEY) === "1"; } catch (e) { return false; }
+  try { return localStorage.getItem(ALARM_KEY) !== "0"; } catch (e) { return true; }
 }
 function setAlarm(on) {
   try { localStorage.setItem(ALARM_KEY, on ? "1" : "0"); } catch (e) {}
+}
+function alarmSwitchHtml() {
+  const on = alarmOn();
+  return `<div class="alarm-switch" role="group" aria-label="الألارم تشغيل أو إيقاف">
+    <span>الألارم</span>
+    <button type="button" class="alarm-btn alarm-on${on ? " active" : ""}" data-alarm="1" aria-pressed="${on}">تشغيل</button>
+    <button type="button" class="alarm-btn alarm-off${on ? "" : " active"}" data-alarm="0" aria-pressed="${!on}">إيقاف</button>
+  </div>`;
 }
 const transferredSet = () => {
   const set = new Set(((DATA.transfer && DATA.transfer.transferred) || []).filter((t) => !t.returned_at).map((t) => t.name));
@@ -220,7 +228,7 @@ function wellsTable(wells, opts) {
   if (!wells.length) return `<p class="empty">لا توجد آبار للعرض.</p>`;
   const rows = wells.map((w, i) => `<tr class="clickable${w.station === "CPF-3" ? " station-cpf3" : " station-cpf2"}" data-well="${esc(w.name)}">
       <td>${i + 1}</td>
-      <td class="well">${esc(w.name)}${isTransferred(w.name) ? ' <span class="badge badge-transferred">متحول</span>' : ""}${!producing(w) ? ' <span class="badge badge-closed">واقف</span>' : ""}</td>
+      <td class="well">${esc(w.name)}${isTransferred(w.name) ? ' <span class="badge badge-transferred">متحول</span>' : ""}${!producing(w) ? ` <span class="stopped-lamp${alarmOn() ? " is-lit" : " is-off"}" role="status"><i aria-hidden="true"></i>واقف</span>` : ""}</td>
       ${opts.station ? `<td>${wellBadge(w)}</td>` : ""}
       <td class="num">${num(w.bfpd)}</td>
       <td class="num"><b>${num(w.bopd)}</b></td>
@@ -279,7 +287,7 @@ function powerBlock() {
         <h2>المحطة شغالة بعد التحويلات</h2>
       </div>
       <span class="power-deducted-badge">${int(deducted)} بئر مخصومة</span>
-      <button type="button" class="alarm-btn${alarmOn() ? " is-on" : ""}" id="alarm-toggle" aria-pressed="${alarmOn()}">${alarmOn() ? "🔔 اللارم شغال" : "🔕 اللارم مقفول"}</button>
+      ${alarmSwitchHtml()}
     </div>
     <div class="power-count"><b>${int(t.count)}</b><span>بئر شغالة</span></div>
     <div class="power-hourly">
@@ -878,8 +886,9 @@ function bind() {
       render();
     });
   });
-  const alarmBtn = document.getElementById("alarm-toggle");
-  if (alarmBtn) alarmBtn.addEventListener("click", () => { setAlarm(!alarmOn()); render(); });
+  document.querySelectorAll("[data-alarm]").forEach((btn) => {
+    btn.addEventListener("click", () => { setAlarm(btn.dataset.alarm === "1"); render(); });
+  });
   const sform = document.getElementById("search-form");
   if (sform) {
     const input = document.getElementById("search-input");
