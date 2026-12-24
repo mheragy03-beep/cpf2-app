@@ -1,5 +1,5 @@
-const CACHE = 'cpf2-dash-v3';
-const SHELL = ['./', 'index.html', 'styles.css?v=2', 'app.js?v=2', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
+const CACHE = 'cpf2-dash-v5';
+const SHELL = ['./', 'index.html', 'styles.css?v=9', 'app.js?v=10', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
