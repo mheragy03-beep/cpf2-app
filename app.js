@@ -27,6 +27,20 @@ function patchTankGroups() {
   if (WELLS.get("IS-121") && WELLS.get("IS-125")) g.note = `${names.length} آبار، منهم IS-121 و IS-125.`;
 }
 
+/* محمود طلب IS-125 يبقى في IS-99 بس ومش في «الأحواض» (2026-12-29). */
+const BASINS_HIDDEN = ["IS-125"];
+function basinsWells() {
+  return ((DATA.groups && DATA.groups.basins) || []).map(W).filter((w) => w && !BASINS_HIDDEN.includes(w.name));
+}
+function patchWellGroups() {
+  const w = WELLS.get("IS-125");
+  if (w) w.groups = ["is99"];
+}
+function applyLocalPatches() {
+  patchTankGroups();
+  patchWellGroups();
+}
+
 let DATA = null;
 let WELLS = new Map();
 let LIVE = { date: null, at: null, source: "", wells: 0, total: 0, stale: false };
@@ -341,7 +355,7 @@ function destinationCards() {
       <small>${lit ? esc(parts.join(" · ")) : "فاضية — مفيش تحويل"}</small></span>
       <span class="destination-open" aria-hidden="true">افتح ‹</span></a>`;
   };
-  const basins = list("basins");
+  const basins = basinsWells();
   return `<h3 class="sub home-sub">وجهات التحويل</h3>
   <div class="destination-grid" aria-label="صفحات وجهات التحويل">
     ${mk("station3", "dest-station3", "صفحة محطة 3", eastAll().filter((w) => isTransferred(w.name)), 0)}
@@ -438,7 +452,7 @@ function viewCpf2() {
   const st = stationWells();
   const srp = list("srp_panel");
   const is99 = is99Wells();
-  const basins = list("basins");
+  const basins = basinsWells();
   return `<h2 class="section">آبار CPF2</h2>
   <p class="page-sub">المحطة ${int(st.length)} بئر · لوح SRP ${int(srp.length)} · تنكات IS-99 ${int(is99.length)} · الأحواض ${int(basins.length)} · بيانات ${esc(arDate(LIVE.date))}</p>
   <div class="unified-chips">
@@ -509,7 +523,7 @@ function viewTanks() {
   <div class="section-grid">
     ${sectionCard("#/tank-is99", "teal", `تنكات IS-99 (${int(is99Wells().length)})`, "آبار مجموعة IS-99 ومعدلاتها", num(totals(is99Wells()).bopd), "BOPD")}
     ${sectionCard("#/tank-is7", "teal", "تنكات IS-7", "آبار مجموعة IS-7 ومعدلاتها", "", "")}
-    ${sectionCard("#/basins", "green", `آبار على أحواض (${int(list("basins").length)})`, "الآبار اللي على حوض ومعدلاتها", num(totals(list("basins")).bopd), "BOPD")}
+    ${sectionCard("#/basins", "green", `آبار على أحواض (${int(basinsWells().length)})`, "الآبار اللي على حوض ومعدلاتها", num(totals(basinsWells()).bopd), "BOPD")}
     ${sectionCard("#/tank-groups", "teal", "معدلات التنكات (3)", "Group-7 وGroup-102 وGroup-zs-35", "", "")}
     ${sectionCard("#/named-tank-groups", "teal", `مجموعات التنكات (${int(((DATA.tankGroups || {}).groups || []).length)})`, "كل مجموعات التنكات بأسمائها", "", "")}
     ${sectionCard("#/tank-is140", "gold", "صفحة تنكات IS-140", "معدلات التنك وحسابه", "", "")}
@@ -553,7 +567,7 @@ function viewNamedTankGroups() {
   }).join("")}`;
 }
 function viewBasins() {
-  const basins = list("basins");
+  const basins = basinsWells();
   return `${folderHead(`آبار على أحواض (${basins.length})`, "الآبار اللي بتشتغل على حوض — برّه قوة المحطة")}
   ${totalsTable([{ label: "آبار الأحواض", t: totals(basins) }])}
   ${wellsTable([...basins].sort((a, b) => (b.bopd || 0) - (a.bopd || 0)))}`;
@@ -995,6 +1009,7 @@ function bind() {
 
 function render() {
   if (!DATA) return;
+  applyLocalPatches();
   const hash = location.hash.replace(/^#\/?/, "") || "overview";
   const [route, arg] = hash.split("/");
   document.querySelectorAll("#tabs a, #bottom-nav a, .more-grid a[data-route]").forEach((a) => {
