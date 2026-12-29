@@ -8,6 +8,25 @@ const SNAP_KEY = "cpf2-assistant-snapshot-v2";
 const BBL_PER_M3 = 6.2898;
 const M3_PER_BBL = 0.158987;
 
+/* ---------- تعديل محلي على cpf2-app بس (من غير أي لمس لبيانات CPF2-welles) ----------
+   محمود طلب IS-121 وIS-125 يظهروا في مجموعة تنكات IS-99. الموقع بيبعت IS-99 بـ7 آبار
+   (وفيهم IS-121 في تاب مجموعات التنكات بس)، فبنجمع الاتنين هنا على مستوى التطبيق. */
+const IS99_EXTRA = ["IS-121", "IS-125"];
+function is99Wells() {
+  const base = list("is99");
+  const have = new Set(base.map((w) => w.name));
+  return [...base, ...IS99_EXTRA.map(W).filter((w) => w && !have.has(w.name))];
+}
+function patchTankGroups() {
+  const groups = ((DATA && DATA.tankGroups && DATA.tankGroups.groups) || []);
+  const g = groups.find((x) => x && (x.id === "IS-99" || x.name === "مجموعة IS-99"));
+  if (!g) return;
+  const names = (g.wells || []).slice();
+  IS99_EXTRA.forEach((n) => { if (!names.includes(n)) names.push(n); });
+  g.wells = names;
+  if (WELLS.get("IS-121") && WELLS.get("IS-125")) g.note = `${names.length} آبار، منهم IS-121 و IS-125.`;
+}
+
 let DATA = null;
 let WELLS = new Map();
 let LIVE = { date: null, at: null, source: "", wells: 0, total: 0, stale: false };
@@ -333,7 +352,7 @@ function destinationCards() {
 }
 function folderGrid() {
   const t = power();
-  const is99 = totals(list("is99"));
+  const is99 = totals(is99Wells());
   const fieldBlocks = (DATA.blocks && DATA.blocks.wells) || [];
   const fieldProd = fieldBlocks.filter((w) => (w.bfpd || 0) > 0).length;
   return `<h3 class="sub home-sub">فولدرات التطبيق</h3>
@@ -418,7 +437,7 @@ function viewAll() {
 function viewCpf2() {
   const st = stationWells();
   const srp = list("srp_panel");
-  const is99 = list("is99");
+  const is99 = is99Wells();
   const basins = list("basins");
   return `<h2 class="section">آبار CPF2</h2>
   <p class="page-sub">المحطة ${int(st.length)} بئر · لوح SRP ${int(srp.length)} · تنكات IS-99 ${int(is99.length)} · الأحواض ${int(basins.length)} · بيانات ${esc(arDate(LIVE.date))}</p>
@@ -488,7 +507,7 @@ function tankCalcHtml(title, wells, note) {
 function viewTanks() {
   return `${folderHead("التنكات والأحواض", "IS-99 وIS-7 ومعدلات ومجموعات التنكات والأحواض وIS-140 وZS-35")}
   <div class="section-grid">
-    ${sectionCard("#/tank-is99", "teal", `تنكات IS-99 (${int(list("is99").length)})`, "آبار مجموعة IS-99 ومعدلاتها", num(totals(list("is99")).bopd), "BOPD")}
+    ${sectionCard("#/tank-is99", "teal", `تنكات IS-99 (${int(is99Wells().length)})`, "آبار مجموعة IS-99 ومعدلاتها", num(totals(is99Wells()).bopd), "BOPD")}
     ${sectionCard("#/tank-is7", "teal", "تنكات IS-7", "آبار مجموعة IS-7 ومعدلاتها", "", "")}
     ${sectionCard("#/basins", "green", `آبار على أحواض (${int(list("basins").length)})`, "الآبار اللي على حوض ومعدلاتها", num(totals(list("basins")).bopd), "BOPD")}
     ${sectionCard("#/tank-groups", "teal", "معدلات التنكات (3)", "Group-7 وGroup-102 وGroup-zs-35", "", "")}
@@ -499,7 +518,7 @@ function viewTanks() {
 }
 function viewTankIs99() {
   return `${folderHead("تنكات IS-99", "آبار مجموعة IS-99")}
-  ${tankCalcHtml("مجموعة تنكات IS-99", list("is99"), "المجموعة من بيانات الموقع، والمعدلات من التطبيق الأصلي.")}`;
+  ${tankCalcHtml("مجموعة تنكات IS-99", is99Wells(), "المجموعة من بيانات الموقع، والمعدلات من التطبيق الأصلي. IS-121 و IS-125 مضافين على المجموعة في التطبيق.")}`;
 }
 function viewTankIs7() {
   const wells = WELLS.get("IS-7") ? [WELLS.get("IS-7")] : [];
@@ -522,6 +541,7 @@ function viewTankGroups() {
   ${groups.map((g) => `<h3 class="sub">${esc(g.name)}</h3>${tankCalcHtml(g.name, [], "")}`).join("")}`;
 }
 function viewNamedTankGroups() {
+  patchTankGroups();
   const groups = ((DATA.tankGroups || {}).groups || []);
   if (!groups.length) return `${folderHead("مجموعات التنكات", "")}<p class="empty">مفيش مجموعات في البيانات.</p>`;
   return `${folderHead(`مجموعات التنكات (${groups.length})`, "كل مجموعة بأسمائها وآبارها")}
@@ -1039,3 +1059,4 @@ document.addEventListener("DOMContentLoaded", () => {
     navigator.serviceWorker.register("sw.js").catch(() => {});
   }
 });
+
