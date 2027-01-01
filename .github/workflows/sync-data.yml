@@ -3,8 +3,16 @@ name: مزامنة بيانات الآبار
 # كل ساعة: بينزّل قاعدة بيانات Scimitar (Production DB) ويتأكد لو فيها يوم جديد.
 # لو التاريخ زي تاريخ الصفحة: مفيش أي كتابة ولا نشر.
 # لو فيه يوم جديد: بيحدّث data.json ويعمل commit، وGitHub Pages بينشر لوحده.
+# وكمان بيشتغل مع أي تعديل على الملفات دي، عشان يتأكد إن كل حاجة شغالة.
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - data.json
+      - sync_data.py
+      - tools/manual_overrides.json
+      - .github/workflows/sync-data.yml
   schedule:
     - cron: "23 * * * *"
   workflow_dispatch:
