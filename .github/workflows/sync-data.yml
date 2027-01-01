@@ -30,8 +30,6 @@ jobs:
 
       - name: تنزيل قاعدة البيانات وتحديث data.json
         run: |
-          mkdir -p tools
-          cp manual_overrides.json tools/manual_overrides.json
           if [ "${{ inputs.force }}" = "true" ]; then
             python3 sync_data.py --root . --force
           else
