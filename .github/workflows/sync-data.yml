@@ -1,0 +1,53 @@
+name: مزامنة بيانات الآبار
+
+# كل ساعة: بينزّل قاعدة بيانات Scimitar (Production DB) ويتأكد لو فيها يوم جديد.
+# لو التاريخ زي تاريخ الصفحة: مفيش أي كتابة ولا نشر.
+# لو فيه يوم جديد: بيحدّث data.json ويعمل commit، وGitHub Pages بينشر لوحده.
+
+on:
+  schedule:
+    - cron: "23 * * * *"
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "إعادة بناء وكتابة data.json حتى لو تاريخ المصدر ما اتقدمش (لاختبار المسار)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-data
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: تنزيل قاعدة البيانات وتحديث data.json
+        run: |
+          mkdir -p tools
+          cp manual_overrides.json tools/manual_overrides.json
+          if [ "${{ inputs.force }}" = "true" ]; then
+            python3 sync_data.py --root . --force
+          else
+            python3 sync_data.py --root .
+          fi
+
+      - name: نشر التحديث
+        run: |
+          if git diff --quiet -- data.json; then
+            echo "مفيش تغيير — مش بنعمل commit"
+            exit 0
+          fi
+          DATE=$(python3 -c "import json;print(json.load(open(\"data.json\"))[\"meta\"][\"data_date\"])")
+          git config user.name "cpf-data-sync"
+          git config user.email "actions@users.noreply.github.com"
+          git add data.json
+          git commit -m "بيانات $DATE"
+          git push
+          echo "اتنشرت بيانات $DATE"
