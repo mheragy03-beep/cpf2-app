@@ -1,10 +1,9 @@
-const CACHE = 'cpf2-dash-v7';
-const SHELL = ['./', 'index.html', 'styles.css?v=9', 'app.js?v=12', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
+// كاش نسخة جديدة عشان الملفات الجديدة توصل لأي جهاز عنده التطبيق متثبت
+const CACHE = 'cpf2-dash-v8';
+const ASSETS = ['./', 'index.html', 'styles.css', 'app.js', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(
-    caches.open(CACHE).then((cache) => cache.addAll(SHELL)).then(() => self.skipWaiting())
-  );
+  event.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (event) => {
@@ -15,9 +14,8 @@ self.addEventListener('activate', (event) => {
   );
 });
 
+// الشبكة الأول دايمًا (عشان البيانات الجديدة توصل)، والكاش وقت انقطاع النت بس
 self.addEventListener('fetch', (event) => {
-  const url = new URL(event.request.url);
-  if (url.origin !== location.origin) return; // بيانات التطبيق الأصلي: شبكة على طول
   if (event.request.method !== 'GET') return;
   event.respondWith(
     fetch(event.request)
@@ -26,6 +24,6 @@ self.addEventListener('fetch', (event) => {
         caches.open(CACHE).then((cache) => cache.put(event.request, copy)).catch(() => {});
         return response;
       })
-      .catch(() => caches.match(event.request).then((hit) => hit || caches.match('index.html')))
+      .catch(() => caches.match(event.request, { ignoreSearch: true }))
   );
 });

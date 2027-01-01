@@ -1,96 +1,25 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>مساعد إنتاج CPF2</title>
-<meta name="description" content="آبار محطة CPF2 وآبار CPF-3 الشغالة عليها: الجروس وصافي الزيت والواتر كات والحرارة، أرقام لايف من التطبيق الأصلي.">
-<meta name="theme-color" content="#0a4d2e">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="CPF2">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>آبار المحطات</title>
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
-<link rel="apple-touch-icon" href="icon-192.png">
-<link rel="stylesheet" href="styles.css?v=9">
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="styles.css">
 </head>
 <body>
-<header class="topbar">
-  <div class="brand">
-    <img src="icon-192.png" alt="" width="38" height="38">
-    <div>
-      <h1>مساعد <span>CPF2</span></h1>
-      <p id="data-date">📅 تاريخ البيانات: جارٍ التحميل…</p>
-    </div>
+<header>
+  <h1>آبار المحطات</h1>
+  <div id="dateBadge" class="badge">📅 تاريخ البيانات: …</div>
+  <div class="headrow">
+    <input id="search" type="search" placeholder="ابحث عن بئر… مثال CSS-327 أو IS-377">
+    <button id="alarmBtn" class="alarm off">الألارم: إيقاف</button>
   </div>
-  <div class="top-actions">
-    <button id="back-btn" type="button" class="top-btn" hidden aria-label="رجوع للصفحة اللي قبلها">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg><span>رجوع</span>
-    </button>
-    <a href="#/search" class="top-btn" aria-label="بحث عن بئر">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.8-3.8"/></svg><span>بحث بئر</span>
-    </a>
-    <button id="refresh" type="button" title="تحديث البيانات">تحديث</button>
-  </div>
+  <nav id="nav"><a href="#/">الرئيسية</a><a href="#/cpf2">آبار محطة 2</a><a href="#/cpf3">آبار محطة 3</a><a href="#/tanks">IS-99 وIS-7</a><a href="#/blocks">البلوكات</a><a href="#/top30">أفضل 30 بئر</a><a href="#/srp">آبار SRP في الحقل</a><a href="#/highwc">آبار الواتر كات العالي</a></nav>
 </header>
-
-<nav class="tabs" id="tabs" aria-label="فولدرات التطبيق">
-  <a href="#/overview" data-route="overview"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg><span>الرئيسية</span></a>
-  <a href="#/folder-station" data-route="folder-station"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>شغل المحطة</span></a>
-  <a href="#/folder-tanks" data-route="folder-tanks"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>التنكات والأحواض</span></a>
-  <a href="#/folder-field" data-route="folder-field"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>الحقل</span></a>
-  <a href="#/search" data-route="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.8-3.8"/></svg><span>بحث</span></a>
-</nav>
-
-<main id="app" aria-live="polite">
-  <p class="loading">جارٍ تحميل البيانات…</p>
-</main>
-
-<nav class="bottom-nav" id="bottom-nav" aria-label="التنقل السريع">
-  <a href="#/overview" data-route="overview"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg><span>الرئيسية</span></a>
-  <a href="#/all" data-route="all"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="1"/><rect x="13" y="3" width="8" height="8" rx="1"/><rect x="3" y="13" width="8" height="8" rx="1"/><rect x="13" y="13" width="8" height="8" rx="1"/></svg><span>الآبار</span></a>
-  <a href="#/loading" data-route="loading"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 6h12v10H2z"/><path d="M14 10h4l3 3v3h-7"/><circle cx="6.5" cy="18" r="1.8"/><circle cx="17" cy="18" r="1.8"/></svg><span>التحميل</span></a>
-  <a href="#/search" data-route="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.8-3.8"/></svg><span>بحث</span></a>
-  <button type="button" id="more-btn" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg><span>المزيد</span></button>
-</nav>
-
-<div class="more-sheet" id="more-sheet" hidden>
-  <div class="more-backdrop" id="more-backdrop"></div>
-  <div class="more-panel" role="dialog" aria-label="فولدرات التطبيق">
-    <div class="more-head"><b>فولدرات التطبيق</b>
-      <button type="button" id="more-close" aria-label="اقفل">✕</button></div>
-    <div class="more-grid">
-      <span class="more-group-title">📁 شغل المحطة</span>
-      <a href="#/folder-station" data-route="folder-station">افتح فولدر شغل المحطة</a>
-      <a href="#/all" data-route="all">جميع الآبار</a>
-      <a href="#/cpf2" data-route="cpf2">آبار CPF2</a>
-      <a href="#/station3" data-route="station3">صفحة محطة 3</a>
-      <a href="#/loading" data-route="loading">التحميل</a>
-      <a href="#/reserve" data-route="reserve">حساب الاحتياطي</a>
-      <span class="more-group-title">📁 التنكات والأحواض</span>
-      <a href="#/folder-tanks" data-route="folder-tanks">افتح فولدر التنكات والأحواض</a>
-      <a href="#/tank-is99" data-route="tank-is99">تنكات IS-99</a>
-      <a href="#/tank-is7" data-route="tank-is7">تنكات IS-7</a>
-      <a href="#/tank-groups" data-route="tank-groups">معدلات التنكات (3)</a>
-      <a href="#/named-tank-groups" data-route="named-tank-groups">مجموعات التنكات (12)</a>
-      <a href="#/basins" data-route="basins">آبار على أحواض</a>
-      <a href="#/tank-is140" data-route="tank-is140">صفحة تنكات IS-140</a>
-      <a href="#/tank-zs35" data-route="tank-zs35">صفحة تنكات ZS-35</a>
-      <span class="more-group-title">📁 الحقل</span>
-      <a href="#/folder-field" data-route="folder-field">افتح فولدر الحقل</a>
-      <a href="#/blocks" data-route="blocks">برتشن البلوكات (14)</a>
-      <a href="#/top30" data-route="top30">أفضل 30</a>
-      <a href="#/follow" data-route="follow">توتال آبار المتابعة</a>
-    </div>
-  </div>
-</div>
-
-<footer>
-  <p id="source-note"></p>
-  <p id="counting-note"></p>
-</footer>
-
-<script src="app.js?v=12"></script>
+<main id="app">جاري التحميل…</main>
+<footer>بيانات شغل فقط — أي دوس على جهازك بس ومش بيغيّر البيانات المنشورة.</footer>
+<script src="app.js"></script>
 </body>
 </html>
