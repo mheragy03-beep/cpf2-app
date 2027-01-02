@@ -140,20 +140,38 @@ function highWcPage(){
   return `<h2>آبار الواتر كات العالي</h2><p class="muted">الحقل كله: <b>${rows.length} بئرًا</b> واتر كاتها <b>90% فأكثر</b>، الشغالة بسجل حديث بتاريخ البيانات ${D.meta.data_date_ar} فقط، والواقفة والسجل القديم برّه. مرتبة بالواتر كات تنازليًا ثم المياه. ابحث عن أي بئر من خانة البحث فوق بالبادئتين.</p>
   ${counts(rows)}${table(rows)}${totals(rows,'إجمالي '+rows.length+' بئرًا')}`;
 }
+const SNORM=s=>String(s||'').toUpperCase()
+  .replace(/[أإآٱ]/g,'ا').replace(/[ىئ]/g,'ي').replace(/ة/g,'ه')
+  .replace(/[\u064B-\u0652\u0640]/g,'')
+  .replace(/[^A-Z0-9\u0621-\u064A]/g,'');
+const STAT_SYN={
+  work:['شغال','يعمل','منتج','انتاج','producer','producing','work','running'],
+  stop:['واقف','متوقف','موقوف','وقف','stopped','stop','shut'],
+  steam:['بيتحقن','محقون','بخار','steam','steaming','inject','injection'],
+  vent:['بيفنت','فنت','فان','venting','vent','flare'],
+  soak:['soaking','سوكينج','مغمور','soak'],
+  basin:['على حوض','حوض','احواض','basin','pit'],
+  waiting:['انتظار معدلات','معدلات لسه','waiting']
+};
+function statusHay(r){
+  const k=classify(r)[0];
+  return SNORM([classify(r)[1],r.status,r.group,...(STAT_SYN[k]||[])].join(' '));
+}
 function searchPage(q){
-  const norm=s=>s.toUpperCase().replace(/[^A-Z0-9]/g,'');
-  const nq=norm(q);
+  const nq=SNORM(q);
   const all=[...D.cpf2,...D.cpf3,...D.is99,...D.is7,...(D.basins||[]),
     ...D.blocks.map(r=>({...r,water:r.bwpd,group:'بلوك '+r.block})),...D.srp_field.map(r=>({...r,group:'SRP الحقل'}))];
   const seen=new Set(),hits=[];
   for(const r of all){
     const aliases=[r.name,r.name.replace(/^CS-/,'CSS-'),r.name.replace(/^IS-/,'ISS-'),r.name.replace(/^CSS-/,'CS-'),r.name.replace(/^ISS-/,'IS-')];
-    if(aliases.some(a=>norm(a).includes(nq))){
+    const byName=aliases.some(a=>SNORM(a).includes(nq));
+    const byStatus=nq.length>1&&statusHay(r).includes(nq);
+    if(byName||byStatus){
       const key=r.name+'|'+r.group;
       if(!seen.has(key)){seen.add(key);hits.push(r)}
     }
   }
-  return `<h2>نتائج البحث عن «${q}»</h2>${hits.length?counts(hits)+table(hits):'<p>مش لاقي بئر بالاسم ده.</p>'}`;
+  return `<h2>نتائج البحث عن «${q}»</h2>${hits.length?counts(hits)+table(hits):'<p>مش لاقي بئر بالاسم أو الحالة دي.</p>'}`;
 }
 function render(){
   nav();
