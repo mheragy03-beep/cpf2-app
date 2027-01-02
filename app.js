@@ -86,7 +86,7 @@ function home(){
     ['#/top30','أفضل 30 بئر',D.top30.map(r=>({...r,water:r.water,group:r.station})),'قائمة واحدة بلا تصنيف محطة 2/3'],
     ['#/srp','آبار SRP في الحقل',D.srp_field.filter(r=>r.recordDate===D.meta.data_date),'كل آبار SRP الحقل '+D.srp_field.length+' بئرًا — غير لوح SRP الـ11 بتاع محطة 2، والسجل القديم برّه الإنتاج الحالي'],
     ['#/highwc','آبار الواتر كات العالي',highWcRows(),'الحقل كله — واتر كات 90% فأكثر، الشغالة بسجل حديث فقط ومرتبة بالواتر كات ثم المياه'],
-    ['#/basins','آبار على أحواض',D.basins,'آبار على أحواض — برّه قوة المحطة، أرقامها من سجلها الأخير في المصدر'],
+    ['#/basins','آبار على أحواض',D.basins.map(r=>({...r,basin:false})),'آبار على أحواض — برّه قوة المحطة، أرقامها من سجلها الأخير في المصدر'],
   ];
   return `<div class="cards">${cards.map(([u,t,rows,note])=>{
     const w=working(rows);const bf=w.reduce((a,r)=>a+r.bfpd,0),bo=w.reduce((a,r)=>a+r.bopd,0);
@@ -169,7 +169,7 @@ function render(){
   else if(h==='#/top30')html=top30Page();
   else if(h==='#/srp')html=srpPage();
   else if(h==='#/highwc')html=highWcPage();
-  else if(h==='#/basins')html=section('آبار على أحواض',D.basins,'آبار على أحواض — برّه قوة المحطة، كل بئر بأرقامه وآخر سجل ليه في المصدر.');
+  else if(h==='#/basins')html=section('آبار على أحواض',D.basins.map(r=>({...r,basin:false})),'آبار على أحواض — برّه قوة المحطة، كل بئر بأرقامه وآخر سجل ليه في المصدر.');
   else if(h.startsWith('#/search/'))html=searchPage(decodeURIComponent(h.slice(9)));
   else html=home();
   $('#app').innerHTML=html;
