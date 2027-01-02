@@ -92,7 +92,7 @@ function home(){
   return `<div class="cards">${cards.map(([u,t,rows,note])=>{
     const w=working(rows);const bf=w.reduce((a,r)=>a+r.bfpd,0),bo=w.reduce((a,r)=>a+r.bopd,0);
     return `<a class="card${u==='#/srp'?' srp':u==='#/highwc'?' highwc':''}" href="${u}"><h2>${t}</h2><div class="big">${w.length} بئر شغالة</div>
-    <div class="flow"><div><small>جروس</small><b>${fmt(bf,0)}</b><span>برميل/يوم</span></div><div><small>صافي الزيت</small><b>${fmt(bo,0)}</b><span>برميل/يوم</span></div></div>
+    <div class="flow"><div><small>جروس برميل/يوم</small><b>${fmt(bf,0)}</b></div><div><small>صافي الزيت برميل/يوم</small><b>${fmt(bo,0)}</b></div></div>
     <div class="muted small">${fmt(m3h(bf),2)} م³/ساعة جروس · ${fmt(m3h(bo),2)} م³/ساعة زيت</div>
     ${counts(rows)}<div class="muted">${note}</div></a>`}).join('')}</div>`;
 }

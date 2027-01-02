@@ -44,7 +44,7 @@ td.num{font-weight:800;color:#14532d;background:#eef6ec;min-width:44px}
 
 .flow{display:flex;gap:8px;margin:8px 0 4px}
 .flow>div{flex:1 1 0;background:#14532d;color:#fff;border-radius:12px;padding:6px 8px;display:flex;flex-direction:column;line-height:1.15}
-.flow small{font-size:11px;opacity:.85}
+.flow small{font-size:10px;opacity:.85;line-height:1.15}
 .flow b{font-size:22px;font-weight:800}
-.flow span{font-size:9px;opacity:.9;white-space:nowrap}
+
 .small{font-size:12px}
