@@ -13,9 +13,11 @@ function classify(r){
   if(s.includes('steaming'))return['steam','بيتحقن'];
   if(s.includes('venting'))return['vent','بيفنت'];
   if(s.includes('soaking'))return['soak','Soaking'];
-  if(r.basin)return['basin','على حوض'];
-  if(s.includes('producer')&&r.bfpd>0)return['work','شغال'];
-  return['stop','واقف'];
+  const producing=s.includes('producer')||s==='';
+  if(producing&&r.bfpd>0)return r.basin?['basin','على حوض']:['work','شغال'];
+  // حالة المصدر زي ما هي (Troubleshooting / Stop with ... / أي حالة مش إنتاجية)
+  if(!producing)return['stop',r.status];
+  return r.basin?['basin','على حوض']:['stop','واقف'];
 }
 function counts(rows){
   const c={work:0,stop:0,steam:0,vent:0,soak:0,basin:0,waiting:0};
@@ -51,7 +53,7 @@ function table(rows,opts={}){
     </tr></thead><tbody>${rows.map((r,i)=>{
       const[k,word]=classify(r);
       return `<tr><td class="num">${i+1}</td><td class="name">${r.name}</td><td>${tag(r)}</td>
-      <td><span class="lamp l-${k}"></span><b>${word}</b><br><small class="muted">${r.awaiting_rates?(r.awaiting_note||r.status||''):((r.status||'')+(stale(r)?' · سجل قديم '+r.recordDate:''))}</small></td>
+      <td><span class="lamp l-${k}"></span><b>${word}</b><br><small class="muted">${r.awaiting_rates?(r.awaiting_note||r.status||''):((word===r.status?'':(r.status||''))+(stale(r)?(word===r.status?'':' · ')+'سجل قديم '+r.recordDate:''))}</small></td>
       <td>${r.awaiting_rates?'—':fmt(r.bfpd)}</td><td>${r.awaiting_rates?'—':fmt(r.bopd)}</td><td>${r.awaiting_rates?'—':fmt(r.water??r.bwpd)}</td><td>${r.awaiting_rates?'—':fmt(r.wc)}</td>
       <td>${r.temp==null?'—':fmt(r.temp,0)}</td><td>${r.whp==null||r.whp===''?'—':r.whp}</td>
       <td>${r.injP==null?'—':r.injP}</td><td>${r.steam==null?'—':fmt(r.steam,0)}</td>

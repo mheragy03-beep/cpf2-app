@@ -1,5 +1,5 @@
 // كاش نسخة جديدة عشان الملفات الجديدة توصل لأي جهاز عنده التطبيق متثبت
-const CACHE = 'cpf2-dash-v8';
+const CACHE = 'cpf2-dash-v9';
 const ASSETS = ['./', 'index.html', 'styles.css', 'app.js', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', (event) => {
