@@ -281,6 +281,20 @@ def apply_values(row, v, fields):
     return changed
 
 
+def apply_status_overrides(data, overrides):
+    """حالات بطلب المستخدم — كلمته تغلب حالة المصدر، والمزامنة ما بتمسّهاش."""
+    ov = {norm(k): v for k, v in (overrides.get("status_overrides") or {}).items()}
+    if not ov:
+        return
+    for section in ("cpf2", "cpf3", "is99", "is7", "basins", "srp_field", "blocks", "top30"):
+        for row in data.get(section, []):
+            if not isinstance(row, dict):
+                continue
+            key = norm(row.get("name", ""))
+            if key in ov:
+                row["status"] = ov[key]
+
+
 def build(data, db, overrides, old_snapshot):
     """يرجّع (data جديدة، ملخص التغييرات). مفيش تعديل على data الأصلية."""
     hold = {norm(x) for x in overrides.get("hold_values", [])}
@@ -290,7 +304,7 @@ def build(data, db, overrides, old_snapshot):
     new_date = db["today_date"]
     report = {"refreshed": [], "kept_hold": [], "kept_no_record": [], "added_blocks": []}
 
-    for section in ("cpf2", "cpf3", "is99", "is7", "srp_field", "blocks"):
+    for section in ("cpf2", "cpf3", "is99", "is7", "basins", "srp_field", "blocks"):
         for row in data.get(section, []):
             if row.get("awaiting_rates"):
                 continue
@@ -405,6 +419,7 @@ def build(data, db, overrides, old_snapshot):
 
     data["meta"]["data_date"] = new_date
     data["meta"]["data_date_ar"] = ar_date(new_date)
+    apply_status_overrides(data, overrides)
     return data, report
 
 

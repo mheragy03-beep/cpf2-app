@@ -71,7 +71,7 @@ function working(rows){return rows.filter(r=>classify(r)[0]==='work')}
 function section(title,rows,note,totalRows,totalLabel){
   return `<h2>${title}</h2><p class="muted">${note}</p>${counts(rows)}${table(rows)}${totals(totalRows||working(rows),totalLabel||'إجمالي الشغالة')}`;
 }
-const NAV=[['#/','الرئيسية'],['#/cpf2','آبار محطة 2'],['#/cpf3','آبار محطة 3'],['#/tanks','IS-99 وIS-7'],['#/blocks','البلوكات'],['#/top30','أفضل 30 بئر'],['#/srp','آبار SRP في الحقل'],['#/highwc','آبار الواتر كات العالي']];
+const NAV=[['#/','الرئيسية'],['#/cpf2','آبار محطة 2'],['#/cpf3','آبار محطة 3'],['#/tanks','IS-99 وIS-7'],['#/blocks','البلوكات'],['#/top30','أفضل 30 بئر'],['#/srp','آبار SRP في الحقل'],['#/highwc','آبار الواتر كات العالي'],['#/basins','آبار على أحواض']];
 function highWcRows(){return D.blocks.filter(r=>r.recordDate===D.meta.data_date&&r.status==='Producer'&&!r.awaiting_rates&&r.bfpd>0&&(r.wc||0)>=90).map(r=>({...r,water:r.bwpd,group:'بلوك '+r.block})).sort((a,b)=>(b.wc-a.wc)||((b.water||0)-(a.water||0)))}
 function nav(){
   const h=location.hash||'#/';
@@ -86,6 +86,7 @@ function home(){
     ['#/top30','أفضل 30 بئر',D.top30.map(r=>({...r,water:r.water,group:r.station})),'قائمة واحدة بلا تصنيف محطة 2/3'],
     ['#/srp','آبار SRP في الحقل',D.srp_field.filter(r=>r.recordDate===D.meta.data_date),'كل آبار SRP الحقل '+D.srp_field.length+' بئرًا — غير لوح SRP الـ11 بتاع محطة 2، والسجل القديم برّه الإنتاج الحالي'],
     ['#/highwc','آبار الواتر كات العالي',highWcRows(),'الحقل كله — واتر كات 90% فأكثر، الشغالة بسجل حديث فقط ومرتبة بالواتر كات ثم المياه'],
+    ['#/basins','آبار على أحواض',D.basins,'آبار على أحواض — برّه قوة المحطة، أرقامها من سجلها الأخير في المصدر'],
   ];
   return `<div class="cards">${cards.map(([u,t,rows,note])=>{
     const w=working(rows);const bf=w.reduce((a,r)=>a+r.bfpd,0),bo=w.reduce((a,r)=>a+r.bopd,0);
@@ -142,7 +143,7 @@ function highWcPage(){
 function searchPage(q){
   const norm=s=>s.toUpperCase().replace(/[^A-Z0-9]/g,'');
   const nq=norm(q);
-  const all=[...D.cpf2,...D.cpf3,...D.is99,...D.is7,
+  const all=[...D.cpf2,...D.cpf3,...D.is99,...D.is7,...(D.basins||[]),
     ...D.blocks.map(r=>({...r,water:r.bwpd,group:'بلوك '+r.block})),...D.srp_field.map(r=>({...r,group:'SRP الحقل'}))];
   const seen=new Set(),hits=[];
   for(const r of all){
@@ -168,6 +169,7 @@ function render(){
   else if(h==='#/top30')html=top30Page();
   else if(h==='#/srp')html=srpPage();
   else if(h==='#/highwc')html=highWcPage();
+  else if(h==='#/basins')html=section('آبار على أحواض',D.basins,'آبار على أحواض — برّه قوة المحطة، كل بئر بأرقامه وآخر سجل ليه في المصدر.');
   else if(h.startsWith('#/search/'))html=searchPage(decodeURIComponent(h.slice(9)));
   else html=home();
   $('#app').innerHTML=html;
