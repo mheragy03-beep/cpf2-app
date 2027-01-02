@@ -47,13 +47,13 @@ function tag(r){
 }
 function table(rows,opts={}){
   const stale=r=>r.recordDate&&r.recordDate!==D.meta.data_date;
+  const stCell=r=>{const[k,word]=classify(r);
+    return `<td><span class="lamp l-${k}"></span><b>${word}</b><br><small class="muted">${r.awaiting_rates?(r.awaiting_note||r.status||''):((word===r.status?'':(r.status||''))+(stale(r)?(word===r.status?'':' · ')+'سجل قديم '+r.recordDate:''))}</small></td>`};
   return `<div class="tablewrap"><table><thead><tr>
-    <th>م</th><th>البئر</th><th>المجموعة</th><th>الحالة</th><th>جروس BFPD</th><th>زيت BOPD</th><th>مياه BWPD</th>
+    <th>م</th><th>البئر</th>${opts.statusFirst?'<th>الحالة</th><th>المجموعة</th>':'<th>المجموعة</th><th>الحالة</th>'}<th>جروس BFPD</th><th>زيت BOPD</th><th>مياه BWPD</th>
     <th>واتر كات %</th><th>حرارة °C</th><th>WHP</th><th>InjP</th><th>Cum. Steam</th>${opts.rank?'<th>مقارنة الزيت</th>':''}
     </tr></thead><tbody>${rows.map((r,i)=>{
-      const[k,word]=classify(r);
-      return `<tr><td class="num">${i+1}</td><td class="name">${r.name}</td><td>${tag(r)}</td>
-      <td><span class="lamp l-${k}"></span><b>${word}</b><br><small class="muted">${r.awaiting_rates?(r.awaiting_note||r.status||''):((word===r.status?'':(r.status||''))+(stale(r)?(word===r.status?'':' · ')+'سجل قديم '+r.recordDate:''))}</small></td>
+      return `<tr><td class="num">${i+1}</td><td class="name">${r.name}</td>${opts.statusFirst?stCell(r)+`<td>${tag(r)}</td>`:`<td>${tag(r)}</td>`+stCell(r)}
       <td>${r.awaiting_rates?'—':fmt(r.bfpd)}</td><td>${r.awaiting_rates?'—':fmt(r.bopd)}</td><td>${r.awaiting_rates?'—':fmt(r.water??r.bwpd)}</td><td>${r.awaiting_rates?'—':fmt(r.wc)}</td>
       <td>${r.temp==null?'—':fmt(r.temp,0)}</td><td>${r.whp==null||r.whp===''?'—':r.whp}</td>
       <td>${r.injP==null?'—':r.injP}</td><td>${r.steam==null?'—':fmt(r.steam,0)}</td>
@@ -71,7 +71,7 @@ function working(rows){return rows.filter(r=>classify(r)[0]==='work')}
 function section(title,rows,note,totalRows,totalLabel){
   return `<h2>${title}</h2><p class="muted">${note}</p>${counts(rows)}${table(rows)}${totals(totalRows||working(rows),totalLabel||'إجمالي الشغالة')}`;
 }
-const NAV=[['#/','الرئيسية'],['#/cpf2','آبار محطة 2'],['#/cpf3','آبار محطة 3'],['#/tanks','IS-99 وIS-7'],['#/blocks','البلوكات'],['#/top30','أفضل 30 بئر'],['#/srp','آبار SRP في الحقل'],['#/highwc','آبار الواتر كات العالي'],['#/basins','آبار على أحواض']];
+const NAV=[['#/','الرئيسية'],['#/field','آبار الحقل'],['#/cpf2','آبار محطة 2'],['#/cpf3','آبار محطة 3'],['#/tanks','IS-99 وIS-7'],['#/blocks','البلوكات'],['#/top30','أفضل 30 بئر'],['#/srp','آبار SRP في الحقل'],['#/highwc','آبار الواتر كات العالي'],['#/basins','آبار على أحواض']];
 function highWcRows(){return D.blocks.filter(r=>r.recordDate===D.meta.data_date&&r.status==='Producer'&&!r.awaiting_rates&&r.bfpd>0&&(r.wc||0)>=90).map(r=>({...r,water:r.bwpd,group:'بلوك '+r.block})).sort((a,b)=>(b.wc-a.wc)||((b.water||0)-(a.water||0)))}
 function nav(){
   const h=location.hash||'#/';
@@ -87,11 +87,13 @@ function home(){
     ['#/srp','آبار SRP في الحقل',D.srp_field.filter(r=>r.recordDate===D.meta.data_date),'كل آبار SRP الحقل '+D.srp_field.length+' بئرًا — غير لوح SRP الـ11 بتاع محطة 2، والسجل القديم برّه الإنتاج الحالي'],
     ['#/highwc','آبار الواتر كات العالي',highWcRows(),'الحقل كله — واتر كات 90% فأكثر، الشغالة بسجل حديث فقط ومرتبة بالواتر كات ثم المياه'],
     ['#/basins','آبار على أحواض',D.basins.map(r=>({...r,basin:false})),'آبار على أحواض — برّه قوة المحطة، أرقامها من سجلها الأخير في المصدر'],
+    ['#/field','آبار الحقل',fieldRows(),'كل آبار الحقل في لستة واحدة والحالة جنب اسم كل بئر'],
   ];
   return `<div class="cards">${cards.map(([u,t,rows,note])=>{
     const w=working(rows);const bf=w.reduce((a,r)=>a+r.bfpd,0),bo=w.reduce((a,r)=>a+r.bopd,0);
     return `<a class="card${u==='#/srp'?' srp':u==='#/highwc'?' highwc':''}" href="${u}"><h2>${t}</h2><div class="big">${w.length} بئر شغالة</div>
-    <div>جروس ${fmt(m3h(bf),2)} م³/ساعة · صافي زيت ${fmt(m3h(bo),2)} م³/ساعة</div>
+    <div class="flow"><div><small>جروس</small><b>${fmt(bf,0)}</b><span>برميل/يوم</span></div><div><small>صافي الزيت</small><b>${fmt(bo,0)}</b><span>برميل/يوم</span></div></div>
+    <div class="muted small">${fmt(m3h(bf),2)} م³/ساعة جروس · ${fmt(m3h(bo),2)} م³/ساعة زيت</div>
     ${counts(rows)}<div class="muted">${note}</div></a>`}).join('')}</div>`;
 }
 function blocksPage(){
@@ -157,6 +159,35 @@ function statusHay(r){
   const k=classify(r)[0];
   return SNORM([classify(r)[1],r.status,r.group,...(STAT_SYN[k]||[])].join(' '));
 }
+function fieldKey(n){return String(n||'').toUpperCase().replace(/^ISS-/,'IS-').replace(/[^A-Z0-9]/g,'')}
+function fieldPri(r){
+  const g=String(r.group||'');
+  if(g.indexOf('محطة')===0||g==='IS-99'||g==='IS-7')return 3;
+  if(g==='على حوض')return 2;
+  return 1;
+}
+function fieldRows(){
+  const mark=r=>{const g=String(r.group||'');return {...r,basin:false,group:(r.basin&&g.indexOf('على حوض')<0)?(g?g+' · على حوض':'على حوض'):g}};
+  const src=[...D.cpf2.map(mark),...D.cpf3.map(mark),...D.is99.map(mark),...D.is7.map(mark),
+    ...(D.basins||[]).map(mark),
+    ...D.blocks.map(r=>mark({...r,water:r.bwpd,group:'بلوك '+r.block})),
+    ...D.srp_field.map(r=>mark({...r,group:'SRP الحقل'}))];
+  const best=new Map();
+  src.forEach(r=>{
+    const k=fieldKey(r.name);if(!k)return;
+    const c=[fieldPri(r),String(r.recordDate||''),Number(r.bfpd||0)];
+    const cur=best.get(k);
+    if(!cur){best.set(k,{r:r,c:c});return}
+    const o=cur.c;
+    if(c[0]>o[0]||(c[0]===o[0]&&(c[1]>o[1]||(c[1]===o[1]&&c[2]>o[2]))))best.set(k,{r:r,c:c});
+  });
+  return [...best.values()].map(v=>v.r).sort((a,b)=>String(a.name).localeCompare(String(b.name),'en',{numeric:true}));
+}
+function fieldPage(){
+  const rows=fieldRows();
+  return `<h2>آبار الحقل</h2><p class="muted">كل آبار الحقل في لستة واحدة — الحالة جنب اسم البئر. الحالة بكلام المصدر، ومعاها حالات طلبك (Acid Job، متوقف غير منتج).</p>`
+    +counts(rows)+table(rows,{statusFirst:true})+totals(working(rows),'إجمالي الشغالة في الحقل');
+}
 function searchPage(q){
   const nq=SNORM(q);
   const all=[...D.cpf2,...D.cpf3,...D.is99,...D.is7,...(D.basins||[]),
@@ -188,6 +219,7 @@ function render(){
   else if(h==='#/srp')html=srpPage();
   else if(h==='#/highwc')html=highWcPage();
   else if(h==='#/basins')html=section('آبار على أحواض',D.basins.map(r=>({...r,basin:false})),'آبار على أحواض — برّه قوة المحطة، كل بئر بأرقامه وآخر سجل ليه في المصدر.');
+  else if(h==='#/field')html=fieldPage();
   else if(h.startsWith('#/search/'))html=searchPage(decodeURIComponent(h.slice(9)));
   else html=home();
   $('#app').innerHTML=html;
